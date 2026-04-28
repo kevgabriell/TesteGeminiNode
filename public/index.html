@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Gemini</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      min-height: 100vh;
+      justify-content: center;
+      align-items: center;
+      background: #f4f5f8;
+    }
+    .container {
+      width: min(900px, 100% - 24px);
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.08);
+      padding: 28px;
+    }
+    h1 {
+      margin-top: 0;
+    }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      resize: vertical;
+    }
+    button {
+      margin-top: 12px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .chat {
+      margin-top: 24px;
+      display: grid;
+      gap: 16px;
+    }
+    .message {
+      padding: 16px;
+      border-radius: 14px;
+      background: #f3f4f6;
+      white-space: pre-wrap;
+    }
+    .message.user {
+      background: #e0f2fe;
+      text-align: right;
+    }
+    .message.assistant {
+      background: #eef2ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Chat com Gemini</h1>
+    <p>Digite uma pergunta abaixo e envie para receber a resposta do Gemini.</p>
+    <form id="chat-form">
+      <textarea id="prompt" placeholder="Escreva sua mensagem aqui..."></textarea>
+      <button type="submit">Enviar</button>
+    </form>
+    <div class="chat" id="chat"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('chat-form');
+    const promptInput = document.getElementById('prompt');
+    const chat = document.getElementById('chat');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      addMessage('Você', prompt, 'user');
+      promptInput.value = '';
+      setLoading(true);
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ prompt }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Erro ao conectar com o servidor');
+        }
+
+        const data = await response.json();
+        addMessage('Gemini', data.text || 'Resposta vazia', 'assistant');
+      } catch (error) {
+        addMessage('Erro', error.message, 'assistant');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    function addMessage(sender, text, className) {
+      const message = document.createElement('div');
+      message.className = `message ${className}`;
+      const strong = document.createElement('strong');
+      strong.textContent = sender + ':';
+      message.appendChild(strong);
+      message.appendChild(document.createTextNode(' ' + text));
+      chat.appendChild(message);
+      window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function setLoading(isLoading) {
+      form.querySelector('button').disabled = isLoading;
+      form.querySelector('button').textContent = isLoading ? 'Enviando...' : 'Enviar';
+    }
+  </script>
+</body>
+</html>

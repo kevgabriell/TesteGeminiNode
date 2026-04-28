@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "start": "node server.mjs",
+    "run:sample": "node gemini-connection.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^1.50.1"
+  }
+}
